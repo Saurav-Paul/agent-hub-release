@@ -1,0 +1,14 @@
+{
+  "name": "agent-hub-desktop",
+  "private": true,
+  "scripts": {
+    "build-ui": "cd ../web && ([ -d node_modules ] || npm ci --no-audit --no-fund) && npm run build",
+    "dev": "PATH=/opt/homebrew/opt/rustup/bin:$PATH tauri dev",
+    "build": "PATH=/opt/homebrew/opt/rustup/bin:$PATH tauri build",
+    "install-app": "npm run build && rm -rf ~/Applications/agent-hub.app && cp -R src-tauri/target/release/bundle/macos/agent-hub.app ~/Applications/",
+    "icon": "tauri icon ../web/public/icon.svg -o src-tauri/icons"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}
