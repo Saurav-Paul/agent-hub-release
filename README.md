@@ -25,7 +25,7 @@ The first start connects installed agents and adds hooks to their user settings.
 Paste this entire prompt into Claude Code or Codex on the Mac where you want to run agent-hub.
 
 ```text
-Install agent-hub v0.1.0 on this Mac for my account. Build the core and Mac app
+Install agent-hub v0.2.0 on this Mac for my account. Build the core and Mac app
 from source. Stop on errors and explain what failed. Never use sudo, remove
 quarantine, bypass macOS protections or accept trust or permission prompts
 for me. I enter passwords and handle sign-in myself. Never print secrets.
@@ -39,7 +39,7 @@ Keep the core on 127.0.0.1 unless I explicitly ask for remote access.
    ~/agent-hub-release or ~/Applications/agent-hub.app already exists.
 
 2. Run the following in a shell, stopping on any failure.
-   git clone --branch v0.1.0 --single-branch https://github.com/Saurav-Paul/agent-hub-release "$HOME/agent-hub-release"
+   git clone --branch v0.2.0 --single-branch https://github.com/Saurav-Paul/agent-hub-release "$HOME/agent-hub-release"
    cd "$HOME/agent-hub-release"
    Check that HEAD matches the requested tag and cmd/agent-hub/VERSION.
    If GitHub denies access, stop and tell me.

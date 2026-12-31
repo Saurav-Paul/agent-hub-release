@@ -576,7 +576,7 @@ func (l *limited) Write(p []byte) (int, error) {
 // skills, and reading knowledge. The headless MCP endpoint offers no others.
 var HeadlessTools = []string{
 	"notify",
-	"room_read", "room_post", "room_follow_up", "room_follow_up_result", "room_mark", "room_state", "room_task", "room_history", "room_role", "room_leave",
+	"room_read", "room_post", "room_follow_up", "room_follow_up_result", "room_mark", "room_state", "room_task", "room_history", "room_role", "room_leave", "room_folder",
 	"get_skill", "list_skills", "get_docs", "search_knowledge", "get_note", "get_memory", "get_image",
 	// The project boards: agents suggest tasks and move the one their room
 	// works on through to done. The manager accepts or dismisses suggestions.

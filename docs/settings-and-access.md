@@ -62,6 +62,12 @@ On the Mac, use **Reveal** to see the key, **Copy key** to paste it into another
 
 The same section connects [Claude Code, Codex and Claude Desktop](connecting-agents.md). Open **Hooks & permissions** in the sidebar for session hooks and command rules. A command rule matches a prefix. Inspect the entire prefix and the client it affects before allowing commands.
 
+### Preview an app on your phone
+
+Ask an agent on the Mac to open a worktree or another app under development on your phone. It uses the built-in **preview** skill: the core shares that app's UI and API on a private link of its own on your tailnet, such as `https://<mac>.<tailnet>.ts.net:8443/`, and posts the link. The link opens only on your own devices on the tailnet, closes after 2 hours unless the agent sets another time, and the agent can stop it sooner. agent-hub's own address does not change.
+
+The core refuses to share while Tailscale has Funnel on, Shields Up is on or a device of another person can see this Mac. Before the first preview, check in the Tailscale admin console that only your devices can reach this Mac: a dev app often signs in with test users and no password. Share only apps with test data.
+
 ## Data and storage
 
 Review database usage and free space. **Compact database** saves a copy in the `backups` folder beside the database before reclaiming unused space. Allow enough space for the copy. Under **Old rooms**, review eligible rooms inactive for over 60 days. Protected and linked rooms are excluded. Confirmation backs up the database and deletes selected rooms, including their messages.

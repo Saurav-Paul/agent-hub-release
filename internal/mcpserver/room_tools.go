@@ -175,6 +175,12 @@ type roomTaskIn struct {
 	After  *[]int64  `json:"after,omitempty" jsonschema:"ids of tasks on this board it waits on; when the last of them is done, agent-hub tells its owner it can start. An empty list clears it"`
 }
 
+type roomFolderIn struct {
+	Room string `json:"room"`
+	As   string `json:"as" jsonschema:"your name in the room, as you joined"`
+	Path string `json:"path" jsonschema:"the folder's absolute path"`
+}
+
 type roomListOut struct {
 	Rooms []roomSummary `json:"rooms"`
 }
@@ -596,6 +602,23 @@ func addRoomTools(s *mcp.Server, p *Pairing, here *place) {
 			return errorResult(err.Error()), nil, nil
 		}
 		return nil, t, nil
+	})
+
+	mcp.AddTool(s, &mcp.Tool{
+		Name: "room_folder",
+		Description: "Add a folder you work in to the room's Code tab, so the manager can review its changes and files there. " +
+			"Use it when you work in a folder other than the room's own, such as another worktree or project. The room's own folder and its repository's worktrees are there already. " +
+			"It must be inside the home folder; the manager can remove it.",
+	}, func(ctx context.Context, req *mcp.CallToolRequest, in roomFolderIn) (*mcp.CallToolResult, *rooms.Folder, error) {
+		m, err := rs.Member(ctx, in.Room, in.As, memberKind(req))
+		if err != nil {
+			return errorResult(err.Error()), nil, nil
+		}
+		f, err := rs.AddFolder(ctx, in.Room, in.Path, m.Name)
+		if err != nil {
+			return errorResult(err.Error()), nil, nil
+		}
+		return nil, f, nil
 	})
 
 	mcp.AddTool(s, &mcp.Tool{

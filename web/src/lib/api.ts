@@ -778,6 +778,29 @@ export type RoomMessage = {
 };
 export type RoomReaction = "approve" | "agree" | "looking" | "disagree" | "unclear";
 export type RoomMark = RoomReaction | "pick" | "done";
+export type RoomFolder = {
+  path: string;
+  kind: "room" | "worktree" | "added";
+  branch?: string;
+  added_by?: string;
+  missing?: boolean;
+};
+export type RoomFolders = { folders: RoomFolder[]; suggested: { path: string; member: string }[] };
+export type CodeChange = { path: string; status: "added" | "modified" | "deleted"; uncommitted?: boolean };
+export type CodeChanges = {
+  folder: string;
+  git: boolean;
+  branch?: string;
+  base?: string;
+  merge_base?: string;
+  commits: { hash: string; subject: string; author: string; at: string }[];
+  files: CodeChange[];
+  more?: number;
+};
+export type CodeDiff = { path: string; before: string; after: string; large?: boolean; binary?: boolean };
+export type CodeTree = { folder: string; files: string[]; truncated?: boolean; git: boolean };
+export type CodeFile = { path: string; size: number; content?: string; large?: boolean; binary?: boolean };
+
 export type RoomTask = {
   id: number;
   title: string;
@@ -1008,6 +1031,18 @@ export const api = {
   reopenRoom: (id: string, members: string[], fresh: boolean) =>
     call<ReopenPlan>("POST", `/api/rooms/${enc(id)}/reopen`, { members, fresh }),
   room: (id: string) => call<{ room: Room; tasks: RoomTask[] }>("GET", `/api/rooms/${id}`),
+  roomFolders: (id: string) => call<RoomFolders>("GET", `/api/rooms/${enc(id)}/folders`),
+  addRoomFolder: (id: string, path: string) => call<RoomFolder>("POST", `/api/rooms/${enc(id)}/folders`, { path }),
+  removeRoomFolder: (id: string, path: string) =>
+    call<void>("DELETE", `/api/rooms/${enc(id)}/folders?path=${enc(path)}`),
+  codeChanges: (id: string, folder: string) =>
+    call<CodeChanges>("GET", `/api/rooms/${enc(id)}/code/changes?folder=${enc(folder)}`),
+  codeDiff: (id: string, folder: string, path: string) =>
+    call<CodeDiff>("GET", `/api/rooms/${enc(id)}/code/diff?folder=${enc(folder)}&path=${enc(path)}`),
+  codeTree: (id: string, folder: string) =>
+    call<CodeTree>("GET", `/api/rooms/${enc(id)}/code/tree?folder=${enc(folder)}`),
+  codeFile: (id: string, folder: string, path: string) =>
+    call<CodeFile>("GET", `/api/rooms/${enc(id)}/code/file?folder=${enc(folder)}&path=${enc(path)}`),
   /** Every message of a room. The server sends at most 1000 a call, so page on with after. */
   roomMessages: async (id: string) => {
     const out: RoomMessage[] = [];

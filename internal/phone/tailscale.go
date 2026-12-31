@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -83,14 +84,24 @@ type status struct {
 	BackendState string
 	TailscaleIPs []string
 	CertDomains  []string
-	Self         struct{ DNSName string }
+	Self         struct {
+		DNSName string
+		UserID  int64
+	}
+	Peer map[string]struct {
+		UserID     int64
+		ShareeNode bool
+	}
+	User map[string]struct{ LoginName string }
+}
+
+// owner is the login of the user this Mac belongs to.
+func (s status) owner() string {
+	return s.User[strconv.FormatInt(s.Self.UserID, 10)].LoginName
 }
 
 func (d daemon) status(ctx context.Context) (status, error) {
-	var s status
-	err := d.read(ctx, "status?peers=false", &s, "status", "--json", "--peers=false")
-	s.Self.DNSName = strings.ToLower(strings.TrimSuffix(s.Self.DNSName, "."))
-	return s, err
+	return readStatus(ctx, d, false)
 }
 
 func (s status) ip() string {

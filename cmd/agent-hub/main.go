@@ -5,6 +5,7 @@
 //	agent-hub mcp add <name> --url URL [--header K=V]... [--description TEXT]
 //	agent-hub mcp add <name> [--env K=V]... [--description TEXT] -- <command> [args...]
 //	agent-hub phone setup|status|off [--json] [--port 7788]
+//	agent-hub preview check|start|list|stop [--json] [--port 7788]
 //	agent-hub mcp stdio
 //	agent-hub mcp add claude-desktop
 //	agent-hub mcp list
@@ -25,6 +26,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -64,6 +66,8 @@ func main() {
 		err = serve(args)
 	case "phone":
 		err = phone.Command(args, os.Stdout)
+	case "preview":
+		err = phone.PreviewCommand(args, os.Stdout)
 	case "mcp":
 		err = mcpCmd(args)
 	case "import":
@@ -77,7 +81,7 @@ func main() {
 	case "version":
 		fmt.Println(buildVersion())
 	default:
-		err = fmt.Errorf("unknown command %q (serve, mcp, import, room, builtins, key, phone, version)", cmd)
+		err = fmt.Errorf("unknown command %q (serve, mcp, import, room, builtins, key, phone, preview, version)", cmd)
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "agent-hub:", err)
@@ -189,6 +193,7 @@ func serve(args []string) error {
 	rms.Waker = rooms.Herdr{}
 	rms.Panes = rooms.Herdr{}
 	rms.TrustWatch = 2 * time.Minute
+	rms.PaneCwds = rooms.HerdrCwds
 	rms.Roles = libraryRoles{lib}
 	self, _ := os.Executable()
 	rms.Chat = func(room string) []string {
@@ -323,6 +328,21 @@ func serve(args []string) error {
 	hub.System = monitor.Get
 	hub.Maintenance = &api.Maintenance{DB: db, Path: *dbPath}
 	acc.Seen = hub.Maintenance.RecordDevice
+	// Previews share dev apps on the tailnet; a test copy (-notify=false)
+	// never touches Tailscale.
+	if *notifyOn {
+		if _, port, err := net.SplitHostPort(*addr); err == nil {
+			corePort, _ := strconv.Atoi(port)
+			hub.Previews = phone.NewPreviews(filepath.Join(filepath.Dir(*dbPath), "previews.json"), corePort)
+			go func() {
+				rctx, done := context.WithTimeout(ctx, time.Minute)
+				defer done()
+				if err := hub.Previews.Recover(rctx); err != nil {
+					log.Printf("previews left by the last run: %v", err)
+				}
+			}()
+		}
+	}
 	hub.Register(mux)
 	// The morning digest and the weekly cleanup list, as notifications.
 	// Notifications go to the desktop app while it listens, which opens the
@@ -354,6 +374,11 @@ func serve(args []string) error {
 			return err
 		}
 	case <-ctx.Done():
+	}
+	if hub.Previews != nil {
+		closing, done := context.WithTimeout(context.Background(), 20*time.Second)
+		hub.Previews.Close(closing)
+		done()
 	}
 	shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()

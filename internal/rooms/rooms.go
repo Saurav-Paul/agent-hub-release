@@ -112,7 +112,7 @@ CREATE TABLE IF NOT EXISTS room_invites (
 	terminal TEXT NOT NULL,                  -- the pane agent-hub opened for the invited agent
 	role     TEXT NOT NULL DEFAULT ''        -- the role it gets when it joins
 );
-` + templateSchema + scheduleSchema + historySchema + digestSchema + summarySchema + marksSchema + toolApprovalsSchema + limitSchema + workSchema + notificationSchema
+` + templateSchema + scheduleSchema + historySchema + digestSchema + summarySchema + marksSchema + toolApprovalsSchema + limitSchema + workSchema + notificationSchema + codeSchema
 
 var (
 	ErrNotFound = errors.New("not found")
@@ -341,6 +341,9 @@ type Store struct {
 	// LeadWait overrides how long the manager's messages to everyone wait
 	// for the lead; zero is LeadWait.
 	LeadWait time.Duration
+	// PaneCwds maps live Herdr panes to their working folders, to suggest
+	// a folder a member works in for the Code tab; nil suggests none.
+	PaneCwds func(context.Context) map[string]string
 	// Leash overrides the package Leash, for tests.
 	Leash  int
 	runner *Runner    // runs headless members, when the service does
@@ -786,6 +789,7 @@ func deleteRoomRows(ctx context.Context, tx *sql.Tx, room string) error {
 		`DELETE FROM room_server_use WHERE room = ?`,
 		`DELETE FROM room_followups WHERE (room = ?1 AND approved=0) OR run_room=?1`,
 		`DELETE FROM room_turn_log WHERE room = ?`,
+		`DELETE FROM room_folders WHERE room = ?`,
 		`DELETE FROM room_invites WHERE room = ?`,
 		`DELETE FROM room_members WHERE room = ?`,
 		`DELETE FROM rooms WHERE id = ?`,

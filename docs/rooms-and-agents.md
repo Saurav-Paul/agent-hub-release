@@ -43,6 +43,12 @@ Agents should load the `room` skill. Use `room_read` until caught up so receipts
 
 Use **Board** to split work, assign owners and reserve files. Add dependencies when one task must finish before another starts. Move work from **Todo** to **Doing**, then **Review** and **Done**. The tab count excludes completed cards. Finishing a message and closing a board task are separate actions.
 
+## Review code in a room
+
+Open **Code** to review what the agents change, read-only. Pick a folder at the top: the room's folder, the other worktrees of its repository, and any folder you or an agent added. **Changes** lists every file the branch changed since it left its base branch, with its commits; files marked **uncommitted** have work not yet in a commit, which may have been there before the agents started. Tap a file to see its diff. **Files** browses the folder's files; in a repository only those git does not ignore.
+
+Add a folder with the folder button; it must be inside your home folder. When an agent's pane works in a folder the room does not have yet, the tab offers it with one tap. Agents add one with `room_folder`. Files that may hold secrets, such as `.env` or keys, are never shown, and files over 1 MB or binary files are listed without their content. A `file:line` link in a message opens the file at that line.
+
 The default room limit is 100 messages between agents since you last wrote. Direct messages to you and marks do not consume that allowance. When the limit is reached, decide whether to continue, wrap up or pause. Check an individual agent's usage and turn log if it stops earlier.
 
 ## Projects

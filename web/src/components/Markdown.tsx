@@ -11,6 +11,7 @@ import { core, desktop } from "../lib/core";
 import { imageID, useImageURL, type NoteImage } from "../lib/images";
 import { cn } from "../lib/util";
 import { useLinkIndex, type LinkIndex } from "../lib/links";
+import { roomCodeLinks } from "../lib/roomCodeLinks";
 import { Diagram } from "./Diagram";
 
 /** Turns [[target]] and [[target|label]] into links, leaving code untouched.
@@ -188,7 +189,24 @@ function countSeen() {
   };
 }
 
+function RoomCodeButton({ node, children }: ComponentProps<"button"> & ExtraProps) {
+  const path = node?.properties.dataPath;
+  const line = node?.properties.dataLine;
+  if (typeof path !== "string" || typeof line !== "number") return <>{children}</>;
+  return (
+    <button
+      type="button"
+      title="Open in Code"
+      className="inline max-w-full cursor-pointer text-left text-accent-ink underline decoration-current/40 underline-offset-2 [overflow-wrap:anywhere] hover:decoration-current"
+      onClick={() => window.dispatchEvent(new CustomEvent("agent-hub:open-code", { detail: { path, line } }))}
+    >
+      {children}
+    </button>
+  );
+}
+
 type MarkdownProps = {
+  roomCode?: boolean;
   caseNote?: boolean;
   docSlug?: string;
   source: string;
@@ -196,7 +214,14 @@ type MarkdownProps = {
   onRemoveImage?: (image: NoteImage) => void;
 };
 
-export const Markdown = memo(function Markdown({ source, className, caseNote, docSlug, onRemoveImage }: MarkdownProps) {
+export const Markdown = memo(function Markdown({
+  source,
+  className,
+  caseNote,
+  docSlug,
+  onRemoveImage,
+  roomCode,
+}: MarkdownProps) {
   const { resolve } = useLinkIndex();
   // The manual uses repository-relative Markdown links. Never resolve a
   // manual example against the user's personal note index.
@@ -234,9 +259,10 @@ export const Markdown = memo(function Markdown({ source, className, caseNote, do
   }
   const props = {
     remarkPlugins: [remarkGfm],
-    rehypePlugins: caseNote ? [countSeen] : [],
+    rehypePlugins: [...(caseNote ? [countSeen] : []), ...(roomCode ? [roomCodeLinks] : [])],
     components: {
       pre: CodeBlock,
+      ...(roomCode && { button: RoomCodeButton }),
       a: docSlug ? ({ href, ...rest }: ComponentProps<"a">) => <Link {...rest} href={docHref(docSlug, href)} /> : Link,
       img: onRemoveImage ? NoteImg : Img,
       ...(docSlug && {

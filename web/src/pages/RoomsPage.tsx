@@ -65,6 +65,7 @@ import { RoomsHome } from "./RoomsHome";
 import { UpcomingSchedules } from "./RoomSchedules";
 import { RoomBrief } from "./RoomBrief";
 import { Board } from "./RoomBoard";
+import { CodeView, openCodeEvent, type CodeTarget } from "./RoomCode";
 import { colorOf, gist, kindInfo, labelOf } from "./roomLook";
 import { usePinnedRooms, useRoomSwitch } from "../lib/roomNavigation";
 import { RoomListEntry, RecentRooms } from "../components/RoomShortcuts";
@@ -455,7 +456,21 @@ function RoomView({ id }: { id: string }) {
   const r = room.data?.room;
   const tasks = room.data?.tasks ?? [];
   const list = useMemo(() => messages.data ?? [], [messages.data]);
-  const [view, setView] = useState<"chat" | "board">("chat");
+  const [view, setView] = useState<"chat" | "board" | "code">("chat");
+  // A file:line link in a message opens the Code tab at that line.
+  const [codeTarget, setCodeTarget] = useState<CodeTarget>();
+  const leaveThread = useRef(() => {});
+  useEffect(() => {
+    const open = (e: Event) => {
+      const d = (e as CustomEvent<{ path?: string; line?: number }>).detail;
+      if (!d?.path) return;
+      setCodeTarget({ path: d.path, line: d.line, at: Date.now() });
+      setView("code");
+      leaveThread.current(); // on a phone the thread would cover the code
+    };
+    window.addEventListener(openCodeEvent, open);
+    return () => window.removeEventListener(openCodeEvent, open);
+  }, []);
   const [filter, setFilter] = useState<"all" | "you">("all");
   const [to, setTo] = useRoomDraft<string[]>(id, "to", []); // the composer's recipients; empty is the whole room
   const [actionsOpen, setActionsOpen] = useState(false);
@@ -473,6 +488,9 @@ function RoomView({ id }: { id: string }) {
   const closeThread = () => {
     if (state?.roomThread === id && history.state?.idx > 0) navigate(-1);
     else navigate(pathname, { replace: true });
+  };
+  leaveThread.current = () => {
+    if (thread !== null) closeThread();
   };
 
   // Coming back to a room reopens the thread left open in it, unless a link
@@ -719,6 +737,7 @@ function RoomView({ id }: { id: string }) {
                   ),
                 },
                 { value: "board", label: `Board · ${tasks.filter((task) => task.status !== "done").length}` },
+                { value: "code", label: "Code", title: "What the agents changed, and the files they work in" },
               ]}
             />
           </div>
@@ -733,10 +752,14 @@ function RoomView({ id }: { id: string }) {
           {r.schedule && <ScheduleStatus id={id} run={r.schedule} />}
         </header>
 
-        <RoomBrief key={r.id + String(workFocus)} focused={workFocus} room={r} summary={view === "chat"} />
+        {view !== "code" && (
+          <RoomBrief key={r.id + String(workFocus)} focused={workFocus} room={r} summary={view === "chat"} />
+        )}
 
         {view === "board" ? (
           <Board room={r} tasks={tasks} />
+        ) : view === "code" ? (
+          <CodeView room={r} target={codeTarget} />
         ) : messages.isError && !messages.data ? (
           <div className="flex-1 overflow-y-auto">
             <LoadError what="messages" retry={() => messages.refetch()} />
@@ -1388,7 +1411,7 @@ function LongPost({ body }: { body: string }) {
         </p>
       )}
       <div className={expanded ? undefined : "max-sm:hidden"}>
-        <Markdown source={body} className="text-body leading-relaxed" />
+        <Markdown source={body} className="text-body leading-relaxed" roomCode />
       </div>
       <button
         type="button"
@@ -1559,7 +1582,7 @@ function Bubble({
         (m.body.length > 300 || m.body.split("\n").length > 6) ? (
         <LongPost body={m.body} />
       ) : (
-        <Markdown source={m.body} className="text-body leading-relaxed" />
+        <Markdown source={m.body} className="text-body leading-relaxed" roomCode />
       )}
       <WorkChips room={room} message={m.id} />
       {laterReplies?.map((reply) => (

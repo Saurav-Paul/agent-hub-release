@@ -20,6 +20,7 @@ import (
 	"agent-hub/internal/library"
 	"agent-hub/internal/llm"
 	"agent-hub/internal/memory"
+	"agent-hub/internal/phone"
 	"agent-hub/internal/projects"
 	"agent-hub/internal/push"
 	"agent-hub/internal/rooms"
@@ -55,7 +56,8 @@ type API struct {
 	// Terminals hosts agents in terminals of its own, in place of Herdr.
 	Terminals *termhost.Host
 	Projects  *projects.Store
-	LLM       llm.Runner // agent-hub's own model work, such as conflict checks
+	Previews  *phone.Previews // nil in a test copy, which never touches Tailscale
+	LLM       llm.Runner      // agent-hub's own model work, such as conflict checks
 	Bus       *events.Bus
 
 	ticketLookup func(ctx context.Context, key string) (Ticket, error)              // tests stand in for taskdock
@@ -65,6 +67,9 @@ type API struct {
 
 // Register adds the /api routes to mux.
 func (a *API) Register(mux *http.ServeMux) {
+	if a.Previews != nil {
+		a.registerPreviews(mux)
+	}
 	if a.System != nil {
 		mux.HandleFunc("GET /api/system", a.system)
 	}

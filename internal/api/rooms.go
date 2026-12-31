@@ -19,6 +19,7 @@ func (a *API) registerRooms(mux *http.ServeMux) {
 	a.registerRoomTemplates(mux)
 	a.registerRoomControls(mux)
 	a.registerRoomSchedules(mux)
+	a.registerRoomCode(mux)
 	mux.HandleFunc("GET /api/rooms", a.listRooms)
 	mux.HandleFunc("GET /api/inbox", func(w http.ResponseWriter, r *http.Request) {
 		items, err := a.Rooms.Inbox(r.Context())
